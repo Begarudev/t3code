@@ -17,6 +17,7 @@ vi.mock("electron", () => ({
 import * as ElectronApp from "../electron/ElectronApp.ts";
 import * as ElectronDialog from "../electron/ElectronDialog.ts";
 import * as ElectronMenu from "../electron/ElectronMenu.ts";
+import * as ElectronWindow from "../electron/ElectronWindow.ts";
 import * as DesktopApplicationMenu from "./DesktopApplicationMenu.ts";
 import * as DesktopConfig from "../app/DesktopConfig.ts";
 import * as DesktopEnvironment from "../app/DesktopEnvironment.ts";
@@ -92,6 +93,20 @@ const layerDesktopUpdates = ({ checkResult }: MenuServices) =>
     installPrepared: () => Effect.die("unexpected installPrepared"),
   } satisfies DesktopUpdates.DesktopUpdates["Service"]);
 
+const layerElectronWindow = Layer.succeed(ElectronWindow.ElectronWindow, {
+  create: () => Effect.die("unexpected create"),
+  main: Effect.succeedNone,
+  currentMainOrFirst: Effect.succeedNone,
+  focusedMainOrFirst: Effect.succeedNone,
+  setMain: () => Effect.void,
+  clearMain: () => Effect.void,
+  prepareReveal: () => Effect.succeed(false),
+  reveal: () => Effect.void,
+  sendAll: () => Effect.void,
+  destroyAll: Effect.void,
+  syncAllAppearance: () => Effect.void,
+} satisfies ElectronWindow.ElectronWindow["Service"]);
+
 const layerDesktopWindow = (selectedAction: Deferred.Deferred<string>) =>
   Layer.succeed(DesktopWindow.DesktopWindow, {
     createMain: Effect.die("unexpected createMain"),
@@ -149,6 +164,7 @@ const configureMenu = (
         Layer.provideMerge(layerDesktopWindow(selectedAction)),
         Layer.provideMerge(layerDesktopUpdates(services)),
         Layer.provideMerge(layerElectronDialog(services)),
+        Layer.provideMerge(layerElectronWindow),
         Layer.provideMerge(layerElectronApp),
         Layer.provideMerge(
           DesktopEnvironment.layer({ ...environmentInput, ...environment }).pipe(

@@ -17,6 +17,7 @@ import { applyLanguage, m, onLocaleChange } from "../i18n/messages.ts";
 import * as DesktopClientSettings from "../settings/DesktopClientSettings.ts";
 import * as DesktopUpdates from "../updates/DesktopUpdates.ts";
 import * as DesktopWindow from "./DesktopWindow.ts";
+import * as DesktopAccountsMenu from "./DesktopAccountsMenu.ts";
 
 export class DesktopApplicationMenuActionError extends Schema.TaggedError<DesktopApplicationMenuActionError>()(
   "DesktopApplicationMenuActionError",
@@ -178,6 +179,7 @@ export const make = Effect.gen(function* () {
   const runPromise = Effect.runPromiseWith(context);
   const runFork = Effect.runForkWith(context);
   const runSync = Effect.runSyncWith(context);
+  const accounts = yield* DesktopAccountsMenu.make;
 
   const runMenuEffect = <E>(
     action: string,
@@ -196,6 +198,7 @@ export const make = Effect.gen(function* () {
   };
 
   const configure = Effect.gen(function* () {
+    const accountsTemplate = yield* accounts.template;
     const checkForUpdatesClick = () => {
       runMenuEffect("check-for-updates", handleCheckForUpdatesMenuClick);
     };
@@ -385,6 +388,7 @@ export const make = Effect.gen(function* () {
           { role: "togglefullscreen", label: m(msg("Toggle Full Screen")) },
         ],
       },
+      ...(accountsTemplate ? [accountsTemplate] : []),
       {
         // Electron's default Window submenu adds a Ctrl+W close role off macOS.
         role: "windowMenu",
@@ -417,6 +421,8 @@ export const make = Effect.gen(function* () {
 
     yield* electronMenu.setApplicationMenu(template);
   }).pipe(Effect.withSpan("desktop.menu.configure"));
+
+  yield* accounts.watch(configure);
 
   // Load the saved language before the first build so the menu never starts in English.
   const applySavedLanguage = Effect.gen(function* () {
