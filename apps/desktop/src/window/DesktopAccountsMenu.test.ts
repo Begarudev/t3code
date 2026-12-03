@@ -23,6 +23,9 @@ import * as ElectronWindow from "../electron/ElectronWindow.ts";
 import * as DesktopWindow from "./DesktopWindow.ts";
 import { buildAccountsMenu, decodeCliOutput, make } from "./DesktopAccountsMenu.ts";
 
+// Read outside Effect code: the env override the menu itself resolves through Config.
+const accountSwitchCliOverride = process.env.T3CODE_ACCOUNT_SWITCH_CLI;
+
 const accounts = {
   ok: true as const,
   claude: {
@@ -374,8 +377,7 @@ describe("DesktopAccountsMenu", () => {
         const call = execute.mock.calls[0];
         assert.equal(call?.[0], process.execPath);
         assert.deepEqual(call?.[1], [
-          process.env.T3CODE_ACCOUNT_SWITCH_CLI ??
-            "/missing-account-switch-cli/.config/claude-switch/cli.mjs",
+          accountSwitchCliOverride ?? "/missing-account-switch-cli/.config/claude-switch/cli.mjs",
           "list",
           "--json",
         ]);

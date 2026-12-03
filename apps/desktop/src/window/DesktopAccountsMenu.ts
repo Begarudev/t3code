@@ -4,6 +4,7 @@ import * as NodeChildProcess from "node:child_process";
 import * as NodeFS from "node:fs";
 
 import * as Electron from "electron";
+import * as Config from "effect/Config";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as FiberSet from "effect/FiberSet";
@@ -246,9 +247,10 @@ const runCli = Effect.fn("desktop.accounts.runCli")(function* <C extends Command
 
 export const make = Effect.gen(function* () {
   const environment = yield* DesktopEnvironment.DesktopEnvironment;
-  const path =
-    process.env.T3CODE_ACCOUNT_SWITCH_CLI ??
-    environment.path.join(environment.homeDirectory, ".config/claude-switch/cli.mjs");
+  const override = yield* Config.String("T3CODE_ACCOUNT_SWITCH_CLI").pipe(Config.option);
+  const path = Option.getOrElse(override, () =>
+    environment.path.join(environment.homeDirectory, ".config/claude-switch/cli.mjs"),
+  );
   const enabled = environment.platform === "darwin" && NodeFS.existsSync(path);
   const mutex = yield* Semaphore.make(1);
   let cached: typeof AccountsList.Type | null = null;
